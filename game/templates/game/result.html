@@ -1,0 +1,191 @@
+{% extends 'game/base.html' %}
+
+{% block title %}Результат боя{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-container {
+        text-align: center;
+    }
+
+    .result-icon {
+        font-size: 10em;
+        margin: 30px 0;
+        animation: bounceIn 1s ease;
+    }
+
+    @keyframes bounceIn {
+        0% {
+            transform: scale(0);
+            opacity: 0;
+        }
+        50% {
+            transform: scale(1.2);
+        }
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    .result-title {
+        font-size: 3em;
+        margin-bottom: 20px;
+        animation: slideDown 0.8s ease;
+    }
+
+    @keyframes slideDown {
+        from {
+            transform: translateY(-50px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .result-message {
+        font-size: 1.5em;
+        margin-bottom: 40px;
+        opacity: 0.9;
+    }
+
+    .victory {
+        color: #52c41a;
+    }
+
+    .defeat {
+        color: #ff6b6b;
+    }
+
+    .battle-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin: 40px 0;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .stat-card {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 20px;
+        border-radius: 10px;
+    }
+
+    .stat-label {
+        font-size: 0.9em;
+        opacity: 0.8;
+        margin-bottom: 10px;
+    }
+
+    .stat-value {
+        font-size: 2em;
+        font-weight: bold;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .final-log {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 10px;
+        padding: 20px;
+        max-height: 200px;
+        overflow-y: auto;
+        margin: 30px 0;
+        text-align: left;
+    }
+
+    .confetti {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        background: #ffd700;
+        position: absolute;
+        animation: confetti-fall 3s linear infinite;
+    }
+
+    @keyframes confetti-fall {
+        to {
+            transform: translateY(100vh) rotate(360deg);
+            opacity: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="result-container">
+        {% if result == 'victory' %}
+            <div class="result-icon">🏆</div>
+            <h1 class="result-title victory">ПОБЕДА!</h1>
+            <p class="result-message">{{ hero.player_name }} одержал героическую победу над {{ monster.name }}!</p>
+        {% elif result == 'defeat' %}
+            <div class="result-icon">💀</div>
+            <h1 class="result-title defeat">ПОРАЖЕНИЕ</h1>
+            <p class="result-message">{{ monster.name }} оказался слишком силён... Но ты можешь попробовать снова!</p>
+        {% else %}
+            <div class="result-icon">🤝</div>
+            <h1 class="result-title">НИЧЬЯ!</h1>
+            <p class="result-message">Оба бойца сражались до последнего!</p>
+        {% endif %}
+
+        <div class="battle-stats">
+            <div class="stat-card">
+                <div class="stat-label">Здоровье героя</div>
+                <div class="stat-value">{{ hero.current_health }}/{{ hero.health }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Здоровье монстра</div>
+                <div class="stat-value">{{ monster.current_health }}/{{ monster.health }}</div>
+            </div>
+        </div>
+
+        {% if battle_log %}
+        <div class="final-log">
+            <h3 style="margin-bottom: 15px;">📜 История боя</h3>
+            {% for entry in battle_log %}
+                <div style="padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    {{ entry }}
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="action-buttons">
+            <a href="{% url 'choose' %}" class="btn">🔄 Сыграть снова</a>
+            <a href="{% url 'index' %}" class="btn btn-secondary">🏠 Главное меню</a>
+        </div>
+    </div>
+</div>
+
+{% if result == 'victory' %}
+<script>
+    // Создаём конфетти при победе
+    function createConfetti() {
+        for (let i = 0; i < 50; i++) {
+            setTimeout(() => {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.background = ['#ffd700', '#ff6b6b', '#4facfe', '#52c41a'][Math.floor(Math.random() * 4)];
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 3000);
+            }, i * 30);
+        }
+    }
+    
+    createConfetti();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends 'game/base.html' %}
+
+{% block title %}Выбор противника{% endblock %}
+
+{% block extra_css %}
+<style>
+    .monsters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 30px;
+        margin: 30px 0;
+    }
+
+    .monster-card {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 15px;
+        padding: 25px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 3px solid transparent;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .monster-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.5s;
+    }
+
+    .monster-card:hover::before {
+        left: 100%;
+    }
+
+    .monster-card:hover {
+        transform: translateY(-10px) scale(1.05);
+        border-color: #ff6b6b;
+        background: rgba(0, 0, 0, 0.5);
+    }
+
+    .monster-card.selected {
+        border-color: #4facfe;
+        background: rgba(79, 172, 254, 0.2);
+        box-shadow: 0 0 30px rgba(79, 172, 254, 0.5);
+    }
+
+    .monster-icon {
+        font-size: 6em;
+        margin-bottom: 15px;
+        animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+        0%, 100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-10px);
+        }
+    }
+
+    .monster-name {
+        font-size: 1.8em;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .monster-type {
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.9em;
+        margin-bottom: 15px;
+    }
+
+    .type-weak {
+        background: #52c41a;
+    }
+
+    .type-normal {
+        background: #faad14;
+    }
+
+    .type-strong {
+        background: #f5222d;
+    }
+
+    .monster-stats {
+        margin: 15px 0;
+        font-size: 1.1em;
+    }
+
+    .stat-bar {
+        display: flex;
+        justify-content: space-between;
+        margin: 10px 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>👹 Выбери противника</h1>
+    
+    <form method="post" id="enemyForm">
+        {% csrf_token %}
+        
+        <div class="monsters-grid">
+            {% for monster_id, monster in monsters.items %}
+            <div class="monster-card" data-monster-id="{{ monster_id }}">
+                <div class="monster-icon">
+                    {% if monster_id == 'goblin' %}👺
+                    {% elif monster_id == 'orc' %}🧟
+                    {% elif monster_id == 'dragon' %}🐉
+                    {% endif %}
+                </div>
+                <div class="monster-name">{{ monster.name }}</div>
+                <div class="monster-type 
+                    {% if monster.type == 'Слабый' %}type-weak
+                    {% elif monster.type == 'Обычный' %}type-normal
+                    {% elif monster.type == 'Сильный' %}type-strong
+                    {% endif %}">
+                    {{ monster.type }}
+                </div>
+                <div class="monster-stats">
+                    <div class="stat-bar">
+                        <span>❤️ Здоровье:</span>
+                        <span><strong>{{ monster.health }}</strong></span>
+                    </div>
+                    <div class="stat-bar">
+                        <span>⚔️ Атака:</span>
+                        <span><strong>{{ monster.attack_power }}</strong></span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <input type="hidden" name="monster_id" id="monsterId" required>
+        
+        <div style="text-align: center;">
+            <button type="submit" class="btn continue-btn" id="fightBtn" style="opacity: 0.5; pointer-events: none;">
+                ⚔️ В БОЙ!
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const monsterCards = document.querySelectorAll('.monster-card');
+    const monsterIdInput = document.getElementById('monsterId');
+    const fightBtn = document.getElementById('fightBtn');
+
+    monsterCards.forEach(card => {
+        card.addEventListener('click', () => {
+            monsterCards.forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            monsterIdInput.value = card.dataset.monsterId;
+            fightBtn.style.opacity = '1';
+            fightBtn.style.pointerEvents = 'all';
+        });
+    });
+</script>
+{% endblock %}

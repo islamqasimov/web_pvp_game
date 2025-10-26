@@ -1,0 +1,137 @@
+{% extends 'game/base.html' %}
+
+{% block title %}Выбор героя{% endblock %}
+
+{% block extra_css %}
+<style>
+    .heroes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 30px;
+        margin: 30px 0;
+    }
+
+    .hero-card {
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 3px solid transparent;
+    }
+
+    .hero-card:hover {
+        transform: translateY(-10px);
+        border-color: #4facfe;
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+    .hero-card.selected {
+        border-color: #ff6b6b;
+        background: rgba(255, 107, 107, 0.2);
+    }
+
+    .hero-icon {
+        font-size: 5em;
+        margin-bottom: 15px;
+    }
+
+    .hero-name {
+        font-size: 1.5em;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .hero-stats {
+        margin: 15px 0;
+        font-size: 0.9em;
+        opacity: 0.9;
+    }
+
+    .hero-description {
+        font-size: 0.85em;
+        opacity: 0.8;
+        margin-top: 10px;
+    }
+
+    .form-section {
+        margin-bottom: 30px;
+    }
+
+    .continue-btn {
+        margin-top: 30px;
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    .continue-btn.active {
+        opacity: 1;
+        pointer-events: all;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>🎭 Выбери своего героя</h1>
+    
+    <form method="post" id="heroForm">
+        {% csrf_token %}
+        <div class="form-section">
+            <input type="text" name="player_name" id="playerName" placeholder="Введи имя своего героя..." required>
+        </div>
+
+        <div class="heroes-grid">
+            {% for hero_id, hero in heroes.items %}
+            <div class="hero-card" data-hero-id="{{ hero_id }}">
+                <div class="hero-icon">
+                    {% if hero_id == 'knight' %}🛡️
+                    {% elif hero_id == 'mage' %}🔮
+                    {% elif hero_id == 'archer' %}🏹
+                    {% elif hero_id == 'warrior' %}⚔️
+                    {% endif %}
+                </div>
+                <div class="hero-name">{{ hero.name }}</div>
+                <div class="hero-stats">
+                    ❤️ HP: {{ hero.health }} | ⚔️ ATK: {{ hero.attack_power }}
+                </div>
+                <div class="hero-description">{{ hero.description }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <input type="hidden" name="hero_id" id="heroId" required>
+        
+        <div style="text-align: center;">
+            <button type="submit" class="btn continue-btn" id="continueBtn">Продолжить ➜</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const heroCards = document.querySelectorAll('.hero-card');
+    const heroIdInput = document.getElementById('heroId');
+    const continueBtn = document.getElementById('continueBtn');
+    const playerNameInput = document.getElementById('playerName');
+
+    heroCards.forEach(card => {
+        card.addEventListener('click', () => {
+            heroCards.forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            heroIdInput.value = card.dataset.heroId;
+            checkFormValid();
+        });
+    });
+
+    playerNameInput.addEventListener('input', checkFormValid);
+
+    function checkFormValid() {
+        if (heroIdInput.value && playerNameInput.value.trim()) {
+            continueBtn.classList.add('active');
+        } else {
+            continueBtn.classList.remove('active');
+        }
+    }
+</script>
+{% endblock %}

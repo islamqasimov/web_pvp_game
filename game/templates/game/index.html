@@ -1,0 +1,48 @@
+{% extends 'game/base.html' %}
+
+{% block title %}Главное меню - Герои и Монстры{% endblock %}
+
+{% block extra_css %}
+<style>
+    .menu-container {
+        text-align: center;
+    }
+
+    .game-logo {
+        font-size: 4em;
+        margin-bottom: 50px;
+        text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+        animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.05);
+        }
+    }
+
+    .subtitle {
+        font-size: 1.5em;
+        margin-bottom: 50px;
+        opacity: 0.9;
+    }
+
+    .start-btn {
+        font-size: 1.5em;
+        padding: 20px 60px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="menu-container">
+        <div class="game-logo">⚔️ Герои и Монстры ⚔️</div>
+        <div class="subtitle">Эпические битвы ждут тебя!</div>
+        <a href="{% url 'choose' %}" class="btn start-btn">🎮 Начать игру</a>
+    </div>
+</div>
+{% endblock %}

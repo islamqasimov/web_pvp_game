@@ -1,0 +1,336 @@
+{% extends 'game/base.html' %}
+
+{% block title %}Бой{% endblock %}
+
+{% block extra_css %}
+<style>
+    .battle-arena {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 30px 0;
+        min-height: 300px;
+    }
+
+    .character {
+        flex: 1;
+        text-align: center;
+        position: relative;
+    }
+
+    .character-icon {
+        font-size: 8em;
+        margin-bottom: 20px;
+        transition: all 0.3s ease;
+    }
+
+    .character.attacking .character-icon {
+        animation: attack 0.5s ease;
+    }
+
+    .character.hit .character-icon {
+        animation: hit 0.5s ease;
+    }
+
+    @keyframes attack {
+        0%, 100% { transform: translateX(0); }
+        50% { transform: translateX(20px) scale(1.2); }
+    }
+
+    @keyframes hit {
+        0%, 100% { transform: translateX(0) rotate(0deg); }
+        25% { transform: translateX(-10px) rotate(-5deg); }
+        75% { transform: translateX(10px) rotate(5deg); }
+    }
+
+    .character-name {
+        font-size: 1.5em;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .health-bar-container {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 10px;
+        padding: 5px;
+        margin: 10px auto;
+        max-width: 300px;
+    }
+
+    .health-bar {
+        height: 30px;
+        background: linear-gradient(90deg, #ff6b6b, #ee5a6f);
+        border-radius: 5px;
+        transition: width 0.5s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .vs-divider {
+        font-size: 3em;
+        font-weight: bold;
+        color: #ffd700;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .controls {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        margin: 30px 0;
+    }
+
+    .attack-btn {
+        font-size: 1.3em;
+        padding: 20px 50px;
+    }
+
+    .special-btn {
+        background: linear-gradient(45deg, #ffd700, #ffed4e);
+        color: #333;
+    }
+
+    .special-btn:disabled {
+        background: #666;
+        color: #999;
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .battle-log {
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 10px;
+        padding: 20px;
+        max-height: 200px;
+        overflow-y: auto;
+        margin-top: 30px;
+    }
+
+    .battle-log h3 {
+        margin-bottom: 15px;
+        font-size: 1.3em;
+    }
+
+    .log-entry {
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .cooldown-indicator {
+        font-size: 0.9em;
+        margin-top: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>⚔️ БОЙ!</h1>
+    
+    <div class="battle-arena">
+        <div class="character hero-char" id="heroChar">
+            <div class="character-icon">
+                {% if hero.id == 'knight' %}🛡️
+                {% elif hero.id == 'mage' %}🔮
+                {% elif hero.id == 'archer' %}🏹
+                {% elif hero.id == 'warrior' %}⚔️
+                {% endif %}
+            </div>
+            <div class="character-name">{{ hero.player_name }}</div>
+            <div class="health-bar-container">
+                <div class="health-bar" id="heroHealthBar" style="width: 100%;">
+                    <span id="heroHealthText">{{ hero.current_health }}/{{ hero.health }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="vs-divider">VS</div>
+
+        <div class="character monster-char" id="monsterChar">
+            <div class="character-icon">
+                {% if monster.id == 'goblin' %}👺
+                {% elif monster.id == 'orc' %}🧟
+                {% elif monster.id == 'dragon' %}🐉
+                {% endif %}
+            </div>
+            <div class="character-name">{{ monster.name }}</div>
+            <div class="health-bar-container">
+                <div class="health-bar" id="monsterHealthBar" style="width: 100%;">
+                    <span id="monsterHealthText">{{ monster.current_health }}/{{ monster.health }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn attack-btn" id="attackBtn" onclick="attack('normal')">
+            ⚔️ Атаковать
+        </button>
+        <button class="btn special-btn" id="specialBtn" onclick="attack('special')" 
+                {% if special_cooldown > 0 %}disabled{% endif %}>
+            💥 Спецатака
+            <div class="cooldown-indicator" id="cooldownText">
+                {% if special_cooldown > 0 %}
+                    Перезарядка: {{ special_cooldown }}
+                {% else %}
+                    Готово!
+                {% endif %}
+            </div>
+        </button>
+    </div>
+
+    <div class="battle-log">
+        <h3>📜 Журнал боя</h3>
+        <div id="logContainer">
+            {% for entry in battle_log %}
+                <div class="log-entry">{{ entry }}</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+const heroMaxHealth = {{ hero.health }};
+const monsterMaxHealth = {{ monster.health }};
+let isAttacking = false;
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+async function attack(type) {
+    if (isAttacking) return;
+    isAttacking = true;
+
+    const attackBtn = document.getElementById('attackBtn');
+    const specialBtn = document.getElementById('specialBtn');
+    attackBtn.disabled = true;
+    specialBtn.disabled = true;
+
+    // Анимация атаки героя
+    document.getElementById('heroChar').classList.add('attacking');
+    setTimeout(() => {
+        document.getElementById('heroChar').classList.remove('attacking');
+        document.getElementById('monsterChar').classList.add('hit');
+        setTimeout(() => {
+            document.getElementById('monsterChar').classList.remove('hit');
+        }, 500);
+    }, 250);
+
+    try {
+        const response = await fetch('/attack/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ type: type })
+        });
+
+        const data = await response.json();
+
+        // Обновляем здоровье
+        updateHealth('hero', data.hero_health, heroMaxHealth);
+        updateHealth('monster', data.monster_health, monsterMaxHealth);
+
+        // Обновляем лог
+        updateLog(data.log);
+
+        // Обновляем кулдаун
+        updateCooldown(data.special_cooldown);
+
+        // Проверяем конец игры
+        if (data.game_over) {
+            setTimeout(() => {
+                window.location.href = '/result/';
+            }, 2000);
+        } else {
+            // Анимация ответной атаки монстра
+            setTimeout(() => {
+                document.getElementById('monsterChar').classList.add('attacking');
+                setTimeout(() => {
+                    document.getElementById('monsterChar').classList.remove('attacking');
+                    document.getElementById('heroChar').classList.add('hit');
+                    setTimeout(() => {
+                        document.getElementById('heroChar').classList.remove('hit');
+                    }, 500);
+                }, 250);
+            }, 1000);
+
+            attackBtn.disabled = false;
+            if (data.special_cooldown === 0) {
+                specialBtn.disabled = false;
+            }
+            isAttacking = false;
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        attackBtn.disabled = false;
+        specialBtn.disabled = false;
+        isAttacking = false;
+    }
+}
+
+function updateHealth(character, current, max) {
+    const percentage = (current / max) * 100;
+    const healthBar = document.getElementById(character + 'HealthBar');
+    const healthText = document.getElementById(character + 'HealthText');
+    
+    healthBar.style.width = percentage + '%';
+    healthText.textContent = current + '/' + max;
+}
+
+function updateLog(logEntries) {
+    const logContainer = document.getElementById('logContainer');
+    logContainer.innerHTML = '';
+    logEntries.forEach(entry => {
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        div.textContent = entry;
+        logContainer.appendChild(div);
+    });
+    logContainer.scrollTop = logContainer.scrollHeight;
+}
+
+function updateCooldown(cooldown) {
+    const specialBtn = document.getElementById('specialBtn');
+    const cooldownText = document.getElementById('cooldownText');
+    
+    if (cooldown > 0) {
+        specialBtn.disabled = true;
+        cooldownText.textContent = 'Перезарядка: ' + cooldown;
+    } else {
+        specialBtn.disabled = false;
+        cooldownText.textContent = 'Готово!';
+    }
+}
+</script>
+{% endblock %}
